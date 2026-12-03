@@ -1,25 +1,35 @@
 pipeline {
     agent any
-    tools { maven 'maven3' }
 
     stages {
         stage('Checkout') {
             steps { checkout scm }
         }
-        stage('Build') {
-            steps { sh 'mvn -B clean compile' }
-        }
-        stage('Test') {
+
+        // Container 1: só compila
+        stage('Build (container)') {
             steps {
-                // Não derruba o build quando um teste falha; o step junit marca como UNSTABLE
-                sh 'mvn -B test -Dmaven.test.failure.ignore=true'
+                sh 'docker compose -f docker-compose.build.yml run --rm build'
+            }
+        }
+
+        // Container 2: só testa, sobre os binários gerados pelo build
+        stage('Test (container)') {
+            steps {
+                sh 'docker compose -f docker-compose.test.yml run --rm test'
             }
             post {
                 always {
-                    junit 'target/surefire-reports/*.xml'
-                    recordCoverage(tools: [[parser: 'JACOCO', pattern: 'target/site/jacoco/jacoco.xml']])
+                    junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml'
                 }
             }
+        }
+    }
+
+    post {
+        always {
+            sh 'docker compose -f docker-compose.build.yml down --remove-orphans || true'
+            sh 'docker compose -f docker-compose.test.yml down --remove-orphans || true'
         }
     }
 }

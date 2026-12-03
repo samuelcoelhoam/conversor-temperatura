@@ -1,0 +1,14 @@
+# Etapa BUILD: container exclusivo para compilar os fontes.
+# Só compila (main + test). Não executa nenhum teste.
+services:
+  build:
+    image: maven:3.9-eclipse-temurin-17
+    container_name: conversor-build
+    working_dir: /app
+    volumes:
+      - ./:/app                      # fontes entram, target/ sai (ponte entre as etapas)
+      - maven-repo:/root/.m2         # cache de dependências compartilhado
+    command: mvn -B clean test-compile
+
+volumes:
+  maven-repo:

@@ -1,0 +1,14 @@
+# Etapa TEST: container separado, só executa os testes sobre o que o build gerou.
+# Não compila: chama direto os goals do Surefire e do JaCoCo (sem clean/compile).
+services:
+  test:
+    image: maven:3.9-eclipse-temurin-17
+    container_name: conversor-test
+    working_dir: /app
+    volumes:
+      - ./:/app                      # lê target/classes e target/test-classes do build
+      - maven-repo:/root/.m2
+    command: mvn -B jacoco:prepare-agent surefire:test jacoco:report
+
+volumes:
+  maven-repo:
