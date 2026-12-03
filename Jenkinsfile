@@ -1,6 +1,11 @@
 pipeline {
     agent any
 
+    environment {
+        // O Jenkins instalado via brew roda com PATH mínimo; o docker fica em /opt/homebrew/bin
+        PATH = "/opt/homebrew/bin:${env.PATH}"
+    }
+
     stages {
         stage('Checkout') {
             steps { checkout scm }
